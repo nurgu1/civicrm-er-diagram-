@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CiviCRM entity relationship diagram</title>
+<meta name="claude:search" content="Entity relationship diagram of 36 CiviCRM database tables covering contacts, contributions, memberships, events, mailing and automation, with primary and foreign keys. Hover a table to trace its links; zoom to read.">
+<style>
+:root{
+  /* light palette: neutral ground, one blue accent */
+  --bg:#f4f4f1;
+  --panel:#ffffff;
+  --ink:#1c1c1a;
+  --muted:#6a6a64;
+  --line:#c4c4bc;
+  --accent:#2a5bd7;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121317; --panel:#1b1c22; --ink:#ebeae5; --muted:#9a9a93; --line:#474954; --accent:#8db0ff;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121317; --panel:#1b1c22; --ink:#ebeae5; --muted:#9a9a93; --line:#474954; --accent:#8db0ff;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+header{
+  display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end;
+  gap:12px 24px; padding:22px 24px 10px;
+}
+h1{margin:0; font-size:20px; font-weight:650; letter-spacing:-.01em}
+.sub{margin-top:4px; color:var(--muted); font-size:13px}
+.tools{display:flex; gap:6px}
+button{
+  font:inherit; font-size:13px; color:var(--ink); background:var(--panel);
+  border:1px solid var(--line); border-radius:8px; padding:6px 12px; min-width:36px; cursor:pointer;
+}
+button:hover{border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.legend{display:flex; flex-wrap:wrap; gap:8px 16px; padding:4px 24px 14px; font-size:12px; color:var(--muted)}
+.chip{display:inline-flex; align-items:center; gap:6px}
+.sw{width:11px; height:11px; border-radius:3px}
+.stage{
+  margin:0 16px 24px; border:1px solid var(--line); border-radius:14px;
+  background:var(--panel); overflow:auto;
+}
+svg{display:block}
+.clu{fill-opacity:.08; stroke-opacity:.5; stroke-width:1.2}
+.clu-label{font:600 14px system-ui,sans-serif}
+.clu-count{font:12px system-ui,sans-serif; fill:var(--muted)}
+.card{fill:var(--panel); stroke:var(--line); stroke-width:1}
+.ttl{font:600 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; fill:#fff}
+.col{font:11.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; fill:var(--ink)}
+.flag{font:700 9.5px system-ui,sans-serif; letter-spacing:.05em}
+.flag.fk{fill:var(--muted)}
+.rel path{fill:none; transition:stroke .15s, opacity .15s}
+.rel .line{stroke:var(--line); stroke-width:1.3}
+.rel .mk{stroke:var(--muted); stroke-width:1.2}
+.rel.on .line{stroke:var(--accent); stroke-width:2}
+.rel.on .mk{stroke:var(--accent)}
+.tbl{transition:opacity .15s}
+.tbl:hover .card{stroke:var(--accent)}
+.focus .tbl{opacity:.22}
+.focus .tbl.on{opacity:1}
+.focus .rel{opacity:.1}
+.focus .rel.on{opacity:1}
+@media (prefers-reduced-motion: reduce){.tbl,.rel path{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>CiviCRM entity relationship diagram</h1>
+    <div class="sub">36 tables with key columns only. All table names carry the civicrm_ prefix. Hover a table to trace its links.</div>
+  </div>
+  <div class="tools">
+    <button id="zo" aria-label="Zoom out">&minus;</button>
+    <button id="zf">Fit</button>
+    <button id="zi" aria-label="Zoom in">+</button>
+  </div>
+</header>
+<div class="legend" id="legend"></div>
+<div class="stage" id="stage"><svg id="diagram" role="img" aria-label="ER diagram of 36 CiviCRM tables grouped into six areas, with foreign-key lines between them"></svg></div>
+
+<script>
+// Clusters: colour, label, number of table columns in the cluster
+const CL = {
+  contacts:   {label:'Contacts & groups',        color:'#0f766e', cols:2},
+  finance:    {label:'Contributions & pricing',  color:'#b45309', cols:2},
+  membership: {label:'Memberships',              color:'#7c3aed', cols:2},
+  events:     {label:'Events',                   color:'#be123c', cols:2},
+  mailing:    {label:'Campaigns & mailing',      color:'#1d4ed8', cols:3},
+  automation: {label:'Automation',               color:'#475569', cols:1},
+};
+
+// Each table: [name, cluster, columns]. "id" = primary key, "x>y" = foreign key to table y.
+const DATA = [
+  ['contact','contacts',['id','contact_type','display_name','first_name','last_name','organization_name','household_name','birth_date','employer_id>contact','is_deleted','created_date']],
+  ['contact_type','contacts',['id','name','label','parent_id>contact_type','is_active']],
+  ['email','contacts',['id','contact_id>contact','location_type_id','email','is_primary','is_billing','on_hold']],
+  ['group','contacts',['id','name','title','group_type','visibility','parents','is_active','created_date']],
+  ['group_contact','contacts',['id','group_id>group','contact_id>contact','email_id>email','status','location_id']],
+  ['subscription_history','contacts',['id','contact_id>contact','group_id>group','date','method','status']],
+  ['mailing_event_subscribe','contacts',['id','group_id>group','contact_id>contact','time_stamp']],
+  ['mailing_event_confirm','contacts',['id','event_subscribe_id>mailing_event_subscribe','time_stamp']],
+
+  ['contribution','finance',['id','contact_id>contact','financial_type_id>financial_type','contribution_page_id>contribution_page','campaign_id>campaign','receive_date','total_amount','net_amount','currency','is_test','source']],
+  ['contribution_page','finance',['id','title','financial_type_id>financial_type','campaign_id>campaign','is_active','is_recur','goal_amount','start_date','end_date']],
+  ['financial_type','finance',['id','name','description','is_deductible','is_reserved','is_active']],
+  ['line_item','finance',['id','contribution_id>contribution','price_field_id>price_field','price_field_value_id>price_field_value','financial_type_id>financial_type','entity_table','entity_id','label','qty','unit_price','line_total']],
+  ['price_set','finance',['id','name','title','extends','financial_type_id>financial_type','is_quick_config','is_active']],
+  ['price_set_entity','finance',['id','price_set_id>price_set','entity_table','entity_id']],
+  ['price_field','finance',['id','price_set_id>price_set','name','label','html_type','weight','is_required','is_active']],
+  ['price_field_value','finance',['id','price_field_id>price_field','membership_type_id>membership_type','label','amount','count','is_active']],
+
+  ['membership_type','membership',['id','name','member_of_contact_id>contact','financial_type_id>financial_type','minimum_fee','duration_unit','duration_interval','period_type','auto_renew','is_active']],
+  ['membership','membership',['id','contact_id>contact','membership_type_id>membership_type','status_id>membership_status','owner_membership_id>membership','campaign_id>campaign','join_date','start_date','end_date','source']],
+  ['membership_status','membership',['id','name','label','start_event','end_event','is_current_member','weight','is_active']],
+  ['membership_log','membership',['id','membership_id>membership','membership_type_id>membership_type','status_id>membership_status','start_date','end_date','modified_id>contact','modified_date']],
+  ['membership_payment','membership',['membership_id>membership','contribution_id>contribution']],
+
+  ['event','events',['id','title','event_type_id','start_date','end_date','is_public','is_online_registration','max_participants','financial_type_id>financial_type','is_active']],
+  ['participant','events',['id','contact_id>contact','event_id>event','status_id>participant_status_type','role_id','register_date','fee_amount','is_pay_later','registered_by_id>participant','campaign_id>campaign']],
+  ['participant_status_type','events',['id','name','label','class','is_counted','weight','is_active']],
+  ['participant_payment','events',['participant_id>participant','contribution_id>contribution']],
+
+  ['campaign','mailing',['id','name','title','campaign_type_id','status_id','start_date','end_date','is_active','parent_id>campaign','goal_revenue']],
+  ['mailing','mailing',['id','name','subject','mailing_type','campaign_id>campaign','scheduled_date','status','is_completed','is_archived','is_transactional','language']],
+  ['mailing_job','mailing',['id','mailing_id>mailing','scheduled_date','start_date','end_date','status','is_test','parent_id>mailing_job','job_offset','job_limit']],
+  ['mailing_event_queue','mailing',['id','job_id>mailing_job','email_id>email','contact_id>contact','phone_id']],
+  ['mailing_event_delivered','mailing',['id','event_queue_id>mailing_event_queue','time_stamp']],
+  ['mailing_event_opened','mailing',['id','event_queue_id>mailing_event_queue','time_stamp']],
+  ['mailing_event_unsubscribe','mailing',['id','event_queue_id>mailing_event_queue','org_unsubscribe','time_stamp']],
+  ['mailing_trackable_url','mailing',['id','mailing_id>mailing','url']],
+  ['mailing_event_trackable_url_open','mailing',['id','event_queue_id>mailing_event_queue','trackable_url_id>mailing_trackable_url','time_stamp']],
+
+  ['action_schedule','automation',['id','name','title','recipient','entity_status','is_repeat','group_id>group','msg_template_id','is_active']],
+  ['action_log','automation',['id','contact_id>contact','action_schedule_id>action_schedule','entity_table','entity_id','action_date_time','is_error','message']],
+];
+
+// ---- geometry ----
+const W = 262, HDR = 30, ROW = 20;      // table width, header height, row height
+const GX = 28, GY = 16;                 // gaps between table columns / rows
+const PX = 16, PT = 46, PB = 16;        // cluster padding
+const RG = 32, M = 24;                  // gaps between clusters, outer margin
+
+const byName = {};
+const T = DATA.map(([name, g, cols]) => {
+  const t = {name, g, cols: cols.map(s => {
+    if (s === 'id') return {n:'id', pk:true};
+    if (s.includes('>')) { const [n, fk] = s.split('>'); return {n, fk}; }
+    return {n:s};
+  })};
+  byName[name] = t;
+  return t;
+});
+
+const C = Object.fromEntries(Object.entries(CL).map(([k, v]) => [k, {...v, k, tables: T.filter(t => t.g === k)}]));
+
+// masonry inside each cluster: drop each table into the shortest column
+for (const c of Object.values(C)) {
+  c.w = c.cols*W + (c.cols-1)*GX + 2*PX;
+  const colY = new Array(c.cols).fill(0);
+  for (const t of c.tables) {
+    const i = colY.indexOf(Math.min(...colY));
+    t.lx = PX + i*(W+GX);
+    t.ly = PT + colY[i];
+    t.w = W;
+    t.h = HDR + t.cols.length*ROW + 10;
+    colY[i] += t.h + GY;
+  }
+  c.h = PT + Math.max(...colY) - GY + PB;
+}
+
+// shelf layout of clusters
+const rows = [['contacts','finance'], ['membership','events'], ['mailing','automation']];
+let y = M, maxX = 0;
+for (const row of rows) {
+  let x = M, rh = 0;
+  for (const k of row) { const c = C[k]; c.x = x; c.y = y; x += c.w + RG; rh = Math.max(rh, c.h); }
+  maxX = Math.max(maxX, x - RG);
+  y += rh + RG;
+}
+const VW = maxX + M, VH = y - RG + M;
+
+for (const t of T) { const c = C[t.g]; t.X = c.x + t.lx; t.Y = c.y + t.ly; }
+
+// foreign-key edges
+const EDGES = [];
+for (const t of T) t.cols.forEach((col, i) => { if (col.fk) EDGES.push({c:t, i, p:byName[col.fk]}); });
+
+// ---- markup ----
+function clusterMarkup(c){
+  return `<rect class="clu" x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="16" fill="${c.color}" stroke="${c.color}"/>`
+    + `<text class="clu-label" x="${c.x+PX}" y="${c.y+28}" fill="${c.color}">${c.label}</text>`
+    + `<text class="clu-count" x="${c.x+c.w-PX}" y="${c.y+28}" text-anchor="end">${c.tables.length} tables</text>`;
+}
+
+function edgeMarkup({c, i, p}){
+  const sy = c.Y + HDR + i*ROW + ROW/2;   // start: the foreign-key row
+  const ey = p.Y + HDR/2;                 // end: the referenced table's header
+  const ccx = c.X + c.w/2, pcx = p.X + p.w/2;
+  let sx, ex, u, eu;
+  if (pcx > ccx + 1)      { sx = c.X + c.w; ex = p.X;       u = 1;  eu = -1; }
+  else if (pcx < ccx - 1) { sx = c.X;       ex = p.X + p.w; u = -1; eu = 1;  }
+  else                    { sx = c.X + c.w; ex = p.X + p.w; u = 1;  eu = 1;  }
+  const k = (sx === ex) ? 36 : Math.max(24, Math.abs(ex - sx)/2);
+  const d  = `M${sx},${sy} C${sx+u*k},${sy} ${ex+eu*k},${ey} ${ex},${ey}`;
+  const cf = `M${sx},${sy-7}L${sx+12*u},${sy}L${sx},${sy+7}M${sx},${sy}L${sx+12*u},${sy}`; // crow's foot = many
+  const bar = `M${ex+8*eu},${ey-7}L${ex+8*eu},${ey+7}`;                                  // bar = one
+  return `<g class="rel" data-a="${c.name}" data-b="${p.name}"><path class="line" d="${d}"/><path class="mk" d="${cf} ${bar}"/></g>`;
+}
+
+function tableMarkup(t){
+  const col = C[t.g].color;
+  const body = t.cols.map((c, j) => {
+    const yb = HDR + j*ROW + 14;
+    let s = `<text class="col" x="12" y="${yb}">${c.n}</text>`;
+    if (c.pk)      s += `<text class="flag" x="${W-12}" y="${yb}" text-anchor="end" fill="${col}">PK</text>`;
+    else if (c.fk) s += `<text class="flag fk" x="${W-12}" y="${yb}" text-anchor="end">FK</text>`;
+    return s;
+  }).join('');
+  return `<g class="tbl" data-n="${t.name}" transform="translate(${t.X},${t.Y})">`
+    + `<rect class="card" width="${W}" height="${t.h}" rx="10"/>`
+    + `<path d="M0,10 Q0,0 10,0 H${W-10} Q${W},0 ${W},10 V${HDR} H0 Z" fill="${col}"/>`
+    + `<text class="ttl" x="12" y="20">${t.name}</text>${body}</g>`;
+}
+
+const svg = document.getElementById('diagram');
+svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`);
+svg.innerHTML = Object.values(C).map(clusterMarkup).join('')
+  + EDGES.map(edgeMarkup).join('')
+  + T.map(tableMarkup).join('');
+
+// ---- hover: trace a table's links ----
+function focusOn(name){
+  svg.classList.add('focus');
+  const keep = new Set([name]);
+  svg.querySelectorAll('.rel').forEach(r => {
+    const on = r.dataset.a === name || r.dataset.b === name;
+    r.classList.toggle('on', on);
+    if (on) { keep.add(r.dataset.a); keep.add(r.dataset.b); }
+  });
+  svg.querySelectorAll('.tbl').forEach(g => g.classList.toggle('on', keep.has(g.dataset.n)));
+}
+function clearFocus(){
+  svg.classList.remove('focus');
+  svg.querySelectorAll('.rel.on').forEach(r => r.classList.remove('on'));
+  svg.querySelectorAll('.tbl.on').forEach(g => g.classList.remove('on'));
+}
+svg.querySelectorAll('.tbl').forEach(g => {
+  g.addEventListener('mouseenter', () => focusOn(g.dataset.n));
+  g.addEventListener('mouseleave', clearFocus);
+});
+
+// ---- zoom ----
+const stage = document.getElementById('stage');
+let scale = 1;
+function setScale(s){
+  scale = Math.min(2, Math.max(0.4, s));
+  svg.setAttribute('width', Math.round(VW*scale));
+  svg.setAttribute('height', Math.round(VH*scale));
+}
+const fitScale = () => Math.min(1, (stage.clientWidth - 4) / VW);
+document.getElementById('zi').onclick = () => setScale(scale*1.2);
+document.getElementById('zo').onclick = () => setScale(scale/1.2);
+document.getElementById('zf').onclick = () => setScale(fitScale());
+setScale(fitScale());
+
+// ---- legend ----
+document.getElementById('legend').innerHTML =
+  Object.values(C).map(c => `<span class="chip"><span class="sw" style="background:${c.color}"></span>${c.label}</span>`).join('')
+  + `<span class="chip">PK = primary key &middot; FK = foreign key &middot; crow's foot = many, bar = one</span>`;
+</script>
+</body>
+</html>
